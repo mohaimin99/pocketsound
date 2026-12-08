@@ -1,7 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.PocketSound" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">@color/brand_abyss</item>
-        <item name="android:navigationBarColor">@color/brand_abyss</item>
+    <!-- Window theme. Compose draws the UI; this only sets the background shown before it. -->
+    <style name="Theme.PocketSound" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/brand_abyss</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <!-- Android 12+ splash screen (and the compat version on older releases). -->
+    <style name="Theme.PocketSound.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/brand_abyss</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.PocketSound</item>
     </style>
 </resources>

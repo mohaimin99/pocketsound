@@ -215,6 +215,7 @@ def main() -> None:
     feather = feather.filter(ImageFilter.GaussianBlur(6))
     layer.paste(inner, (36, 36), feather)
     layer.save(nodpi / "ic_launcher_art.png", optimize=True)
+    tiles[256].save(nodpi / "brand_logo.png", optimize=True)  # in-app logo (onboarding, about)
     drawable = ANDROID_RES / "drawable"
     # Monochrome layer: glyph inside the 108-unit adaptive canvas, within the 66 dp safe zone.
     write_vector_drawable(drawable / "ic_launcher_monochrome.xml", "#FFFFFFFF", size_dp=108,

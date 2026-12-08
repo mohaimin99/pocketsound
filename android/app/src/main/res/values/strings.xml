@@ -1,3 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">PocketSound</string>
+    <string name="app_name" translatable="false">PocketSound</string>
+
+    <!-- Common -->
+    <string name="action_connect">Connect</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="unknown">Unknown</string>
+    <string name="ms">%1$d ms</string>
+    <string name="percent">%1$d%%</string>
+    <string name="platform_windows">Windows</string>
+    <string name="platform_linux">Linux</string>
+
+    <!-- Tabs -->
+    <string name="tab_home">Home</string>
+    <string name="tab_sound">Sound</string>
+    <string name="tab_stats">Stats</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Status -->
+    <string name="status_disconnected">Not connected</string>
+    <string name="status_connecting">Connecting to %1$s…</string>
+    <string name="status_connecting_short">Connecting…</string>
+    <string name="status_playing">Playing from %1$s</string>
+    <string name="status_reconnecting">Connection lost. Reconnecting to %1$s…</string>
+
+    <!-- Home -->
+    <string name="cd_connect_to">Connect to %1$s</string>
+    <string name="cd_connect_no_pc">Connect. No PC found yet</string>
+    <string name="cd_stop">Stop playing</string>
+    <string name="slow_title">No answer from the PC yet</string>
+    <string name="slow_body">Check that the PocketSound server is running on the PC, that the phone and PC are on the same Wi-Fi, and that Windows Firewall allows the server.</string>
+    <string name="chip_latency">About %1$d ms delay</string>
+    <string name="chip_quality">%1$d kbps</string>
+    <string name="chip_quality_auto">%1$d kbps (automatic)</string>
+    <string name="bt_hint_title">Bluetooth adds delay</string>
+    <string name="bt_hint_body">This Bluetooth device adds about %1$d ms on its own. For the lowest delay, use the phone speaker, wired headphones or a USB-C adapter.</string>
+    <string name="pcs_title">PCs on this network</string>
+    <string name="pcs_searching">Looking for PCs…</string>
+    <string name="pcs_empty_help">Start the PocketSound server on your PC and make sure the phone and PC are on the same Wi-Fi.</string>
+    <string name="pcs_setup_help">How to set up the PC</string>
+    <string name="pcs_search_again">Search again</string>
+    <string name="pcs_enter_address">Enter address</string>
+    <string name="manual_title">Connect by address</string>
+    <string name="manual_body">Enter the PC\'s IP address. The server prints it when it starts.</string>
+    <string name="manual_label">PC address</string>
+    <string name="pc_controls_title">PC controls</string>
+    <string name="pc_volume">PC volume</string>
+    <string name="pc_volume_ducked">Turned down during your call</string>
+    <string name="mic_title">Use phone as PC microphone</string>
+    <string name="mic_summary">Sends your phone\'s microphone to the PC</string>
+
+    <!-- Sound -->
+    <string name="latency_mode_title">Delay or stability</string>
+    <string name="mode_low_title">Lowest delay</string>
+    <string name="mode_low_body">Smallest buffer your Wi-Fi allows. Best for games and video.</string>
+    <string name="mode_stable_title">Most stable</string>
+    <string name="mode_stable_body">Bigger buffer that rides out weak or busy Wi-Fi. Best for music.</string>
+    <string name="eq_title">Equalizer</string>
+    <string name="eq_enable">Equalizer on</string>
+    <string name="eq_enable_summary">Applied on the phone, without adding delay</string>
+    <string name="eq_presets">Presets</string>
+    <string name="eq_bass">Bass boost</string>
+    <string name="eq_bands">Bands</string>
+    <string name="eq_reset">Reset to flat</string>
+    <string name="preset_flat">Flat</string>
+    <string name="preset_games">Games</string>
+    <string name="preset_bass">Bass</string>
+    <string name="preset_voice">Voice and film</string>
+    <string name="preset_flat_body">No changes: the PC\'s sound as it is.</string>
+    <string name="preset_games_body">Brings out footsteps and small details in the upper mids and treble.</string>
+    <string name="preset_bass_body">Strong, deep bass.</string>
+    <string name="preset_voice_body">Makes speech clearer in films and calls.</string>
+
+    <!-- Stats -->
+    <string name="stats_title">Stats</string>
+    <string name="stats_empty">Connect to a PC to see live stats.</string>
+    <string name="stats_latency">Delay</string>
+    <string name="stats_total">Total (estimate)</string>
+    <string name="stats_network">Network</string>
+    <string name="stats_buffer">Buffer</string>
+    <string name="stats_output">Phone output</string>
+    <string name="stats_device">Output device</string>
+    <string name="stats_latency_note">Measured on the phone. The PC adds about 10 ms more for capture and encoding.</string>
+    <string name="stats_reliability">Reliability</string>
+    <string name="stats_received">Packets received</string>
+    <string name="stats_lost">Packets lost</string>
+    <string name="stats_recovered">Recovered from backup copies</string>
+    <string name="stats_concealed">Gaps filled in</string>
+    <string name="stats_underruns">Dropouts</string>
+    <string name="stats_connection">Connection</string>
+    <string name="stats_pc">PC address</string>
+    <string name="stats_pc_system">PC system</string>
+    <string name="stats_link">Link</string>
+    <string name="stats_quality">Quality</string>
+    <string name="stats_show_details">Show details</string>
+    <string name="stats_hide_details">Hide details</string>
+    <string name="stats_jitter">Jitter</string>
+    <string name="stats_target">Buffer target</string>
+    <string name="stats_rtt">Round trip</string>
+    <string name="stats_format">Format</string>
+    <string name="stats_format_value">%1$d kHz, %2$s</string>
+    <string name="stats_exclusive">Exclusive output</string>
+
+    <!-- Settings -->
+    <string name="set_quality">Sound quality</string>
+    <string name="set_auto_quality">Adjust automatically</string>
+    <string name="set_auto_quality_summary">Lowers quality on a weak connection and raises it again when it recovers</string>
+    <string name="set_kbps_best">%1$d kbps (best)</string>
+    <string name="set_kbps_saver">%1$d kbps (uses less Wi-Fi)</string>
+    <string name="set_connection">Connection</string>
+    <string name="set_auto_connect">Reconnect automatically</string>
+    <string name="set_auto_connect_summary">When the app opens, connect to the last PC if it\'s on the network</string>
+    <string name="set_usb">USB accessory mode</string>
+    <string name="set_usb_summary">Stream over a USB cable instead of Wi-Fi</string>
+    <string name="set_ducking">Turn the PC down during calls</string>
+    <string name="set_ducking_summary">Needs permission to know when a call starts</string>
+    <string name="set_appearance">Appearance</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_system">Same as system</string>
+    <string name="set_dynamic">Use wallpaper colours</string>
+    <string name="set_dynamic_summary">Replaces the PocketSound colours with your phone\'s theme</string>
+    <string name="set_about">About</string>
+    <string name="about_version">PocketSound %1$s</string>
+    <string name="about_credits">Based on Zenith Audio by Mohd Uwais Ghosi (MIT licence). Not affiliated with Zenith Audio.</string>
+    <string name="about_source">Source code and PC server</string>
+    <string name="about_licences">Licences</string>
+    <string name="about_show_intro">Show the introduction again</string>
+    <string name="licences_body">PocketSound: MIT licence. Copyright PocketSound contributors.\n\nZenith Audio (original code): MIT licence. Copyright Mohd Uwais Ghosi.\n\nOpus audio codec: BSD 3-clause licence. Copyright Xiph.Org Foundation and contributors.\n\nOboe: Apache License 2.0. Copyright The Android Open Source Project.\n\nAndroidX and Jetpack Compose: Apache License 2.0. Copyright The Android Open Source Project.</string>
+
+    <!-- Onboarding -->
+    <string name="onb_step">Step %1$d of %2$d</string>
+    <string name="onb_welcome_title">Your PC\'s sound on your phone</string>
+    <string name="onb_welcome_body">PocketSound plays whatever your PC is playing on your phone, over Wi-Fi, with as little delay as your network allows.</string>
+    <string name="onb_pc_title">Set up your PC</string>
+    <string name="onb_pc_step1">Download the PocketSound server for Windows or Linux and run it.</string>
+    <string name="onb_pc_step2">If Windows asks, allow it through the firewall on private networks.</string>
+    <string name="onb_pc_step3">Connect the phone to the same Wi-Fi as the PC. Your PC then shows up in the app.</string>
+    <string name="onb_pc_link">Get the PC server</string>
+    <string name="onb_notif_title">Stay in control</string>
+    <string name="onb_notif_body">While it plays, PocketSound shows a notification with a Stop button. Allow notifications to see it.</string>
+    <string name="onb_skip">Skip</string>
+    <string name="onb_next">Next</string>
+    <string name="onb_start">Get started</string>
+    <string name="onb_allow">Allow notifications</string>
+    <string name="onb_not_now">Not now</string>
+
+    <!-- Notification and tile -->
+    <string name="notif_channel_name">Playback</string>
+    <string name="notif_channel_desc">Shown while PocketSound plays your PC\'s audio</string>
+    <string name="notif_connecting">Connecting to %1$s…</string>
+    <string name="notif_reconnecting">Reconnecting to %1$s…</string>
+    <string name="notif_playing">Playing from %1$s · %2$d ms · %3$s</string>
+    <string name="tile_playing">Playing</string>
+    <string name="tile_no_pc">Open the app to pick a PC</string>
 </resources>

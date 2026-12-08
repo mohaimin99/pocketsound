@@ -117,6 +117,13 @@ class ServerDiscovery(private val context: Context) {
                         }
                     }
 
+                    // Drop servers that have gone quiet, even when no new beacon arrived.
+                    val cutoff = System.currentTimeMillis() - 12_000L
+                    serverMap.entries.removeAll { it.value.second < cutoff }
+                    val fresh = serverMap.values.map { it.first }
+                        .sortedByDescending { it.ip.startsWith("10.") || it.ip.startsWith("172.") }
+                    if (fresh != _discoveredServers.value) _discoveredServers.value = fresh
+
                     // Wait 3s or wake immediately on manual scan trigger
                     kotlinx.coroutines.selects.select<Unit> {
                         scanTriggerChannel.onReceive { }
