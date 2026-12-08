@@ -1,0 +1,259 @@
+package com.pocketsound.app.service
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.os.Binder
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+import com.pocketsound.app.MainActivity
+import com.pocketsound.app.model.ConnectionState
+import com.pocketsound.app.model.StreamMetrics
+import com.pocketsound.app.network.UdpAudioReceiver
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+class AudioReceiverService : Service() {
+    companion object {
+        const val ACTION_START = "com.pocketsound.app.START"
+        const val ACTION_STOP = "com.pocketsound.app.STOP"
+        const val EXTRA_SERVER_IP = "EXTRA_SERVER_IP"
+        const val EXTRA_PORT = "EXTRA_PORT"
+        const val EXTRA_BITRATE = "EXTRA_BITRATE"
+
+        private const val CHANNEL_ID = "pocketsound_audio_stream_channel"
+        private const val NOTIFICATION_ID = 1001
+    }
+
+    private val binder = LocalBinder()
+    private var receiver: UdpAudioReceiver? = null
+    private var micRecorder: com.pocketsound.app.mic.MicAudioRecorder? = null
+    private lateinit var serverDiscovery: com.pocketsound.app.network.ServerDiscovery
+    private var callDuckingManager: com.pocketsound.app.telephony.CallDuckingManager? = null
+    private var failoverManager: com.pocketsound.app.network.NetworkFailoverManager? = null
+    private var aoaDacManager: com.pocketsound.app.usb.AoaDacManager? = null
+
+    private var wakeLock: PowerManager.WakeLock? = null
+    private val serviceScope = CoroutineScope(Dispatchers.Main + Job())
+    private var metricsCollectorJob: Job? = null
+
+    inner class LocalBinder : Binder() {
+        fun getService(): AudioReceiverService = this@AudioReceiverService
+    }
+
+    override fun onBind(intent: Intent?): IBinder = binder
+
+    override fun onCreate() {
+        super.onCreate()
+        receiver = UdpAudioReceiver(this)
+        micRecorder = com.pocketsound.app.mic.MicAudioRecorder(this) { data ->
+            receiver?.sendRaw(data)
+        }
+        serverDiscovery = com.pocketsound.app.network.ServerDiscovery(this)
+        serverDiscovery.startDiscovery()
+
+        callDuckingManager = com.pocketsound.app.telephony.CallDuckingManager(
+            context = this,
+            onSetVolume = { duckVol ->
+                receiver?.setMasterVolume(duckVol)
+            },
+            onDuckingStateChanged = { isDucking ->
+                receiver?.setCallDuckingActive(isDucking)
+            }
+        ).apply { start() }
+
+        failoverManager = com.pocketsound.app.network.NetworkFailoverManager(this) { newTransport, targetIp ->
+            receiver?.switchEndpoint(targetIp, transportName = newTransport)
+        }.apply { start("192.168.1.9") }
+
+        serviceScope.launch {
+            serverDiscovery.latestDiscoveredServer.collect { server ->
+                if (server != null) {
+                    failoverManager?.updateWifiServerIp(server.ip)
+                }
+            }
+        }
+
+        aoaDacManager = com.pocketsound.app.usb.AoaDacManager(this) { isUsb, targetIp ->
+            if (isUsb) {
+                receiver?.setAoaDacActive(true)
+                receiver?.switchEndpoint(targetIp.ifEmpty { "10.81.101.129" }, transportName = "USB AOA 2.0 DAC")
+            } else {
+                receiver?.setAoaDacActive(false)
+                receiver?.switchEndpoint(targetIp.ifEmpty { "192.168.1.9" }, transportName = "Wi-Fi")
+            }
+        }.apply { start() }
+
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PocketSound::StreamWakeLock")
+        wakeLock?.acquire(12 * 60 * 60 * 1000L) // 12 hours max
+
+        createNotificationChannel()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_START -> {
+                val ip = intent.getStringExtra(EXTRA_SERVER_IP) ?: "192.168.1.9"
+                val port = intent.getIntExtra(EXTRA_PORT, com.pocketsound.app.protocol.PspProtocol.DEFAULT_PORT)
+                val bitrate = intent.getIntExtra(EXTRA_BITRATE, 320)
+
+                startForeground(NOTIFICATION_ID, buildNotification("Connecting to $ip..."))
+                startStreaming(ip, port, bitrate)
+            }
+            ACTION_STOP -> {
+                stopStreaming()
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    fun getMetricsFlow(): StateFlow<StreamMetrics>? = receiver?.metrics
+    val discoveredServers: StateFlow<List<com.pocketsound.app.protocol.PspProtocol.DiscoveredServer>>
+        get() = serverDiscovery.discoveredServers
+
+    val isMicRecording: StateFlow<Boolean>? get() = micRecorder?.isRecording
+    val micLevel: StateFlow<Float>? get() = micRecorder?.micLevel
+
+    val isCallDuckingEnabled: StateFlow<Boolean>? get() = callDuckingManager?.isDuckingEnabled
+    val isCallActive: StateFlow<Boolean>? get() = callDuckingManager?.isCallActive
+
+    val isAoaEnabled: StateFlow<Boolean>? get() = aoaDacManager?.isAoaEnabled
+    val isUsbConnected: StateFlow<Boolean>? get() = aoaDacManager?.isUsbConnected
+
+    val activeDetectedIp: StateFlow<String>? get() = failoverManager?.activeDetectedIp
+    val activeTransport: StateFlow<String>? get() = failoverManager?.activeTransport
+    val dspEngine: com.pocketsound.app.dsp.DspEqualizerEngine? get() = receiver?.dspEngine
+
+    fun setBitrate(bitrateKbps: Int) {
+        receiver?.setBitrate(bitrateKbps)
+    }
+
+    fun setAutoBitrate(enabled: Boolean) {
+        receiver?.setAutoBitrate(enabled)
+    }
+
+    fun setGamingMode(enabled: Boolean) {
+        receiver?.setGamingMode(enabled)
+    }
+
+    fun triggerFastDiscovery() {
+        serverDiscovery.triggerFastScan()
+    }
+
+    fun setMasterVolume(volumePercent: Int) {
+        callDuckingManager?.updateCurrentVolume(volumePercent)
+        receiver?.setMasterVolume(volumePercent)
+    }
+
+    fun setCallDuckingEnabled(enabled: Boolean) {
+        callDuckingManager?.setAutoDuckingEnabled(enabled)
+    }
+
+    fun setAoaModeEnabled(enabled: Boolean, fallbackWifiIp: String) {
+        aoaDacManager?.setAoaModeEnabled(enabled, fallbackWifiIp)
+    }
+
+    fun toggleMic(enable: Boolean): Boolean {
+        val mic = micRecorder ?: return false
+        return if (enable) {
+            mic.start()
+        } else {
+            mic.stop()
+            true
+        }
+    }
+
+    private fun startStreaming(ip: String, port: Int, bitrate: Int) {
+        failoverManager?.updateWifiServerIp(ip)
+        failoverManager?.setStreamingActive(true)
+        receiver?.start(ip, port, bitrate)
+
+        metricsCollectorJob?.cancel()
+        metricsCollectorJob = serviceScope.launch {
+            var lastNotificationTime = 0L
+            var lastState: ConnectionState? = null
+
+            receiver?.metrics?.collect { metrics ->
+                val now = System.currentTimeMillis()
+                val stateChanged = metrics.connectionState != lastState
+                val timePassed = (now - lastNotificationTime) >= 3000L
+
+                if (stateChanged || timePassed) {
+                    lastState = metrics.connectionState
+                    lastNotificationTime = now
+
+                    val text = when (metrics.connectionState) {
+                        ConnectionState.CONNECTED -> "Streaming: ${metrics.bitrateKbps} kbps | Latency: ${metrics.totalEstimatedLatencyMs.toInt()}ms | ${metrics.outputDeviceName}"
+                        ConnectionState.CONNECTING -> "Connecting to ${metrics.serverIp}..."
+                        ConnectionState.RECONNECTING -> "Reconnecting to ${metrics.serverIp}..."
+                        ConnectionState.DISCONNECTED -> "Disconnected"
+                    }
+                    val notification = buildNotification(text)
+                    val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                    manager.notify(NOTIFICATION_ID, notification)
+                }
+            }
+        }
+    }
+
+    private fun stopStreaming() {
+        metricsCollectorJob?.cancel()
+        failoverManager?.setStreamingActive(false)
+        micRecorder?.stop()
+        receiver?.stop()
+    }
+
+    override fun onDestroy() {
+        stopStreaming()
+        serverDiscovery.stopDiscovery()
+        callDuckingManager?.stop()
+        failoverManager?.stop()
+        aoaDacManager?.stop()
+        wakeLock?.let {
+            if (it.isHeld) it.release()
+        }
+        super.onDestroy()
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "PocketSound Stream",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "Low-latency audio streaming from Linux"
+            }
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.createNotificationChannel(channel)
+        }
+    }
+
+    private fun buildNotification(contentText: String): Notification {
+        val launchIntent = Intent(this, MainActivity::class.java)
+        val pendingIntent = PendingIntent.getActivity(
+            this, 0, launchIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("PocketSound Engine")
+            .setContentText(contentText)
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentIntent(pendingIntent)
+            .setOngoing(true)
+            .build()
+    }
+}

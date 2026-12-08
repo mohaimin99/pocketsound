@@ -1,0 +1,102 @@
+name: PocketSound CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build-linux:
+    name: 🐧 Build Linux Server & Debian Package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpipewire-0.3-dev libopus-dev libasound2-dev build-essential dpkg-dev
+
+      - name: Build C++20 PocketSound Server
+        run: |
+          cd server
+          make -j$(nproc)
+          ./bin/pocketsound-server --help || true
+
+      - name: Build Debian Package
+        run: |
+          mkdir -p /tmp/deb_build/pocketsound-server_0.1.0_amd64/DEBIAN
+          mkdir -p /tmp/deb_build/pocketsound-server_0.1.0_amd64/usr/bin
+          mkdir -p /tmp/deb_build/pocketsound-server_0.1.0_amd64/usr/lib/systemd/user
+          cp server/bin/pocketsound-server /tmp/deb_build/pocketsound-server_0.1.0_amd64/usr/bin/pocketsound-server
+          strip /tmp/deb_build/pocketsound-server_0.1.0_amd64/usr/bin/pocketsound-server
+          cat << 'EOF' > /tmp/deb_build/pocketsound-server_0.1.0_amd64/DEBIAN/control
+          Package: pocketsound-server
+          Version: 0.1.0
+          Section: sound
+          Priority: optional
+          Architecture: amd64
+          Depends: libpipewire-0.3-0, libopus0
+          Maintainer: PocketSound maintainers
+          Description: PocketSound low-latency PC-to-phone audio server
+          EOF
+          dpkg-deb --build --root-owner-group /tmp/deb_build/pocketsound-server_0.1.0_amd64 pocketsound-server_0.1.0_amd64.deb
+
+      - name: Upload Linux Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocketsound-server-linux
+          path: |
+            server/bin/pocketsound-server
+            pocketsound-server_0.1.0_amd64.deb
+
+  build-android:
+    name: 📱 Build Android App APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Build Android Release APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocketsound-apk
+          path: android/app/build/outputs/apk/release/*.apk
+
+  build-windows:
+    name: 🪟 Build Windows Server
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Build pocketsound-server.exe
+        shell: cmd
+        run: |
+          set "VCPKG_ROOT=%VCPKG_INSTALLATION_ROOT%"
+          cd server_windows
+          call build_windows.bat --no-pause
+
+      - name: Upload Windows Server
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocketsound-server-windows
+          path: server_windows/build/pocketsound-server.exe

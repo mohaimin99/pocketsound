@@ -1,0 +1,205 @@
+package com.pocketsound.app.network
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.util.Log
+import com.pocketsound.app.usb.UsbIpResolver
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+class NetworkFailoverManager(
+    private val context: Context,
+    private val onFailoverTriggered: (newTransport: String, targetIp: String) -> Unit
+) {
+    companion object {
+        private const val TAG = "FailoverManager"
+    }
+
+    private val _isWifiAvailable = MutableStateFlow(false)
+    val isWifiAvailable: StateFlow<Boolean> = _isWifiAvailable.asStateFlow()
+
+    private val _isUsbAvailable = MutableStateFlow(false)
+    val isUsbAvailable: StateFlow<Boolean> = _isUsbAvailable.asStateFlow()
+
+    private val _activeDetectedIp = MutableStateFlow("192.168.1.9")
+    val activeDetectedIp: StateFlow<String> = _activeDetectedIp.asStateFlow()
+
+    private val _activeTransport = MutableStateFlow("Wi-Fi")
+    val activeTransport: StateFlow<String> = _activeTransport.asStateFlow()
+
+    private var connectivityManager: ConnectivityManager? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+
+    private var cachedWifiIp: String = "192.168.1.9"
+    private var isStreamingActive: Boolean = false
+
+    fun start(initialWifiIp: String = "192.168.1.9") {
+        if (initialWifiIp.isNotBlank() && initialWifiIp != "127.0.0.1") {
+            cachedWifiIp = initialWifiIp
+            _activeDetectedIp.value = initialWifiIp
+        }
+
+        if (networkCallback != null) return // Already running
+
+        connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val cm = connectivityManager ?: return
+
+        val request = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .build()
+
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                val hasWifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                val hasUsbEthernet = caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
+                        caps.hasTransport(NetworkCapabilities.TRANSPORT_USB)
+
+                _isWifiAvailable.value = hasWifi
+                _isUsbAvailable.value = hasUsbEthernet
+
+                // Automatic Seamless Auto-Pilot Logic:
+                if (hasUsbEthernet) {
+                    val usbIp = UsbIpResolver.resolveUsbHostIp()
+                    Log.i(TAG, "High-speed USB tethering active -> Dynamic IP: $usbIp")
+                    _activeDetectedIp.value = usbIp
+                    _activeTransport.value = "USB Tethering"
+
+                    if (isStreamingActive) {
+                        onFailoverTriggered("USB Tethering", usbIp)
+                    }
+                } else if (hasWifi) {
+                    Log.i(TAG, "Standard Wi-Fi network active -> Dynamic IP: $cachedWifiIp")
+                    _activeDetectedIp.value = cachedWifiIp
+                    _activeTransport.value = "Wi-Fi"
+
+                    if (isStreamingActive && _activeTransport.value == "USB Tethering") {
+                        onFailoverTriggered("Wi-Fi", cachedWifiIp)
+                    }
+                }
+            }
+
+            override fun onLost(network: Network) {
+                Log.w(TAG, "Network lost on interface. Checking fallback...")
+                if (_isUsbAvailable.value) {
+                    val usbIp = UsbIpResolver.resolveUsbHostIp()
+                    _activeDetectedIp.value = usbIp
+                    _activeTransport.value = "USB Tethering"
+                    if (isStreamingActive) onFailoverTriggered("USB Tethering", usbIp)
+                } else if (_isWifiAvailable.value) {
+                    _activeDetectedIp.value = cachedWifiIp
+                    _activeTransport.value = "Wi-Fi"
+                    if (isStreamingActive) onFailoverTriggered("Wi-Fi", cachedWifiIp)
+                }
+            }
+        }
+
+        try {
+            cm.registerNetworkCallback(request, cb)
+            networkCallback = cb
+            Log.i(TAG, "Network failover monitor registered and active")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to register network callback", e)
+        }
+
+        startInterfacePoller()
+    }
+
+    private var pollerJob: kotlinx.coroutines.Job? = null
+    private val pollerScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+
+    private fun startInterfacePoller() {
+        pollerJob?.cancel()
+        pollerJob = pollerScope.launch {
+            while (isActive) {
+                checkPhysicalInterfaces()
+                delay(1200L)
+            }
+        }
+    }
+
+    private fun checkPhysicalInterfaces() {
+        var hasUsb = false
+        var usbHostIp = ""
+        try {
+            val interfaces = java.net.NetworkInterface.getNetworkInterfaces()
+            for (intf in interfaces) {
+                if (intf.isUp && (intf.name.startsWith("rndis") || intf.name.startsWith("usb") || intf.name.startsWith("ncm"))) {
+                    for (addr in intf.inetAddresses) {
+                        if (addr is java.net.Inet4Address && !addr.isLoopbackAddress) {
+                            hasUsb = true
+                            usbHostIp = UsbIpResolver.resolveUsbHostIp()
+                            break
+                        }
+                    }
+                }
+                if (hasUsb) break
+            }
+        } catch (_: Exception) {}
+
+        if (hasUsb) {
+            val wasUsb = _isUsbAvailable.value
+            _isUsbAvailable.value = true
+            val targetUsbIp = usbHostIp.ifBlank { "10.81.101.129" }
+            _activeDetectedIp.value = targetUsbIp
+            _activeTransport.value = "USB Tethering"
+
+            if (!wasUsb && isStreamingActive) {
+                Log.i(TAG, "[Auto-Pilot] USB tethering attached -> Zero-drop hot-switching to USB $targetUsbIp")
+                onFailoverTriggered("USB Tethering", targetUsbIp)
+            }
+        } else {
+            val wasUsb = _isUsbAvailable.value
+            _isUsbAvailable.value = false
+            if (wasUsb) {
+                Log.i(TAG, "[Auto-Pilot] USB tethering detached -> Falling back to Wi-Fi $cachedWifiIp")
+                _activeDetectedIp.value = cachedWifiIp
+                _activeTransport.value = "Wi-Fi"
+                if (isStreamingActive) {
+                    onFailoverTriggered("Wi-Fi", cachedWifiIp)
+                }
+            }
+        }
+    }
+
+    fun setStreamingActive(active: Boolean) {
+        isStreamingActive = active
+    }
+
+    fun stop() {
+        pollerJob?.cancel()
+        pollerJob = null
+        networkCallback?.let {
+            try {
+                connectivityManager?.unregisterNetworkCallback(it)
+            } catch (_: Exception) {}
+        }
+        networkCallback = null
+    }
+
+    fun updateWifiServerIp(ip: String) {
+        if (ip.isNotBlank() && ip != "127.0.0.1") {
+            cachedWifiIp = ip
+            if (!_isUsbAvailable.value) {
+                _activeDetectedIp.value = ip
+            }
+        }
+    }
+
+    fun manualSwitch(transport: String, targetIp: String) {
+        _activeTransport.value = transport
+        _activeDetectedIp.value = targetIp
+        if (isStreamingActive) {
+            onFailoverTriggered(transport, targetIp)
+        }
+    }
+}
