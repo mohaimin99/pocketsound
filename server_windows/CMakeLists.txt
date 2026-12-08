@@ -7,7 +7,7 @@ if(NOT DEFINED VCPKG_TARGET_TRIPLET AND WIN32)
     set(VCPKG_TARGET_TRIPLET "x64-windows-static" CACHE STRING "")
 endif()
 
-project(pocketsound-server-windows LANGUAGES CXX)
+project(pocketsound-server-windows LANGUAGES CXX RC)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -20,6 +20,7 @@ add_executable(pocketsound-server
     src/wasapi_capture.cpp
     src/opus_encoder.cpp
     src/network_server.cpp
+    res/pocketsound.rc
 )
 
 target_include_directories(pocketsound-server PRIVATE include ../protocol)

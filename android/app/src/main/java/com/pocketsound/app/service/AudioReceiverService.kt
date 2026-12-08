@@ -249,9 +249,10 @@ class AudioReceiverService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("PocketSound Engine")
+            .setContentTitle("PocketSound")
             .setContentText(contentText)
-            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setSmallIcon(com.pocketsound.app.R.drawable.ic_pocketsound_glyph)
+            .setColor(getColor(com.pocketsound.app.R.color.brand_electric))
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .build()

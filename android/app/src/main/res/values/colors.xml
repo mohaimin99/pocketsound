@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PocketSound brand palette, measured from branding/source/logo.png. See branding/BRAND.md. -->
+<resources>
+    <color name="brand_abyss">#010322</color>
+    <color name="brand_navy">#0B105E</color>
+    <color name="brand_indigo">#150B74</color>
+    <color name="brand_royal">#00399B</color>
+    <color name="brand_electric">#0C56FF</color>
+    <color name="brand_cyan">#0FC7FE</color>
+    <color name="brand_violet">#5E2DDC</color>
+    <color name="brand_orchid">#A73EFD</color>
+    <color name="brand_mist">#EEF1FC</color>
+    <color name="brand_lavender">#CBD6FD</color>
+</resources>
