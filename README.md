@@ -55,8 +55,10 @@ cd android
 ```
 
 ### Linux server
-PipeWire capture; see `server/`, `install.sh` and `scripts/`. It has not been updated or re-tested since the
-fork, and it does not yet send redundant packets (the app works without them).
+PipeWire capture. `./install.sh` builds the server, runs it as a systemd user service, and installs the
+PocketSound app (a window plus a tray icon where the desktop supports AppIndicator) that shows whether the
+server is running, this PC's addresses, and start/stop controls. The Linux server has not been re-tested on
+real hardware since the fork, and it does not yet send redundant packets (the phone app works without them).
 
 ## Security
 

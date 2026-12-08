@@ -1,5 +1,5 @@
 [Unit]
-Description=PocketSound Ultra-Low-Latency Audio Streaming Server
+Description=PocketSound server (streams PC audio to the PocketSound phone app)
 After=pipewire.service sound.target network.target
 
 [Service]

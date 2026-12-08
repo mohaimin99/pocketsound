@@ -26,6 +26,17 @@ jobs:
           make -j$(nproc)
           ./bin/pocketsound-server --help || true
 
+      - name: Smoke-test the Linux tray app
+        run: |
+          sudo apt-get install -y python3-gi gir1.2-gtk-3.0 xvfb
+          python3 -m py_compile gui/pocketsound_tray.py
+          # Opens the window under a virtual display; it must still be running after 6 s (exit 124).
+          set +e
+          timeout 6 xvfb-run -a python3 gui/pocketsound_tray.py --show
+          code=$?
+          set -e
+          if [ "$code" -ne 124 ]; then echo "Tray app exited early with code $code"; exit 1; fi
+
       - name: Build Debian Package
         run: |
           mkdir -p /tmp/deb_build/pocketsound-server_0.1.0_amd64/DEBIAN

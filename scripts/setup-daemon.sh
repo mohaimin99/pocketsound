@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# PocketSound Engine — Linux Background Daemon Setup
+# PocketSound — install the server as a systemd user service
 # ==============================================================================
 set -e
 
@@ -11,7 +11,7 @@ RED='\033[0;31m'
 NC='\033[0m'
 
 echo -e "${CYAN}========================================================${NC}"
-echo -e "${GREEN}     POCKETSOUND SERVER — SYSTEMD DAEMON SETUP         ${NC}"
+echo -e "${GREEN}     PocketSound server: systemd user service setup${NC}"
 echo -e "${CYAN}========================================================${NC}"
 
 # Check for pocketsound-server binary

@@ -224,6 +224,26 @@ def main() -> None:
         imgs[-1].save(WIN_RES / f"tray-{name}.ico", sizes=[(s, s) for s in tray_sizes], append_images=imgs[:-1])
         imgs[-1].save(OUT / f"tray-{name}-64.png")
 
+    # Linux: freedesktop icon theme layout, installed to ~/.local/share/icons/hicolor.
+    linux = ROOT / "gui" / "icons" / "hicolor"
+    for size in (16, 22, 24, 32, 48, 64, 128, 256, 512):
+        d = linux / f"{size}x{size}" / "apps"
+        d.mkdir(parents=True, exist_ok=True)
+        t = small_tile(size) if size <= 32 else (tiles[size] if size in tiles else None)
+        if t is None:
+            t = art.resize((size, size), Image.LANCZOS).convert("RGBA")
+            t.putalpha(rounded_mask(size))
+        t.save(d / "pocketsound.png", optimize=True)
+    for size in (22, 24, 32, 48):
+        d = linux / f"{size}x{size}" / "status"
+        d.mkdir(parents=True, exist_ok=True)
+        # The Linux server can't report connected phones, so there is no "streaming" icon here.
+        for name, dot in (("idle", None), ("error", (0xFF, 0x6B, 0x6B))):
+            tray_icon(size, dot).save(d / f"pocketsound-tray-{name}.png", optimize=True)
+    sym = linux / "scalable" / "apps"
+    sym.mkdir(parents=True, exist_ok=True)
+    write_svg(sym / "pocketsound-symbolic.svg", "#2e3436")  # GTK recolours symbolic icons
+
     # Android adaptive icon: full-bleed art as the background layer (108 dp = 432 px at xxxhdpi),
     # transparent foreground, glyph as the Android 13+ monochrome layer.
     nodpi = ANDROID_RES / "drawable-nodpi"

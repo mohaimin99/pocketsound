@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=PocketSound
+GenericName=PC audio to phone
+Comment=Stream this PC's sound to your phone over Wi-Fi
+Exec=pocketsound-tray --show
+Icon=pocketsound
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=audio;stream;phone;android;speaker;
+StartupNotify=false

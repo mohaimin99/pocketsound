@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PocketSound (tray)
+Comment=PocketSound tray icon
+Exec=pocketsound-tray
+Icon=pocketsound
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

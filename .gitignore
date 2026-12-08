@@ -39,3 +39,5 @@ test/gradle-test/
 # Local run logs
 *.log.err
 phone-log.txt
+__pycache__/
+*.pyc
