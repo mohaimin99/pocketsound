@@ -385,7 +385,7 @@ void NetworkServer::send_discovery_beacon(const struct sockaddr_in &dest_addr) {
     std::memset(&beacon_payload, 0, sizeof(beacon_payload));
     char host[32] = {0};
     gethostname(host, sizeof(host) - 1);
-    snprintf(beacon_payload.server_name, sizeof(beacon_payload.server_name), "LINUX (%s)", host);
+    snprintf(beacon_payload.server_name, sizeof(beacon_payload.server_name), "%s", host);  // platform is sent in the announce
     beacon_payload.port = port_;
     beacon_payload.version = psp::VERSION;
     beacon_payload.sample_rate = current_format_.sample_rate > 0 ? current_format_.sample_rate : 48000;

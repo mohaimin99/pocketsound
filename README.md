@@ -38,8 +38,10 @@ Requires Build Tools for Visual Studio 2022 (C++ workload) and [vcpkg](https://g
 ```cmd
 cd server_windows
 build_windows.bat
-build\pocketsound-server.exe --help
+build\PocketSound.exe
 ```
+
+`PocketSound.exe` runs in the notification area; `pocketsound-server.exe` is the console version.
 
 See [server_windows/README.md](server_windows/README.md) for options.
 

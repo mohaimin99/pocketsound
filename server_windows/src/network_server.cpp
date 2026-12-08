@@ -64,7 +64,7 @@ bool NetworkServer::start(uint16_t port) {
     is_running_.store(true);
     rx_thread_ = std::thread(&NetworkServer::rx_thread_main, this);
 
-    std::cout << "[Network] PocketSound Windows 11 UDP server listening on port " << port_ << "\n";
+    std::cout << "[Network] PocketSound server listening on port " << port_ << "\n";
     return true;
 }
 
@@ -82,7 +82,7 @@ void NetworkServer::stop() {
     }
 
     WSACleanup();
-    std::cout << "[Network] PocketSound Windows 11 server stopped.\n";
+    std::cout << "[Network] PocketSound server stopped.\n";
 }
 
 void NetworkServer::broadcast_audio(const uint8_t *payload, size_t size, uint64_t timestamp_us, uint16_t flags) {
@@ -209,6 +209,23 @@ void NetworkServer::update_or_add_client(const struct sockaddr_in &addr) {
     inet_ntop(AF_INET, const_cast<IN_ADDR*>(&addr.sin_addr), ip_str, sizeof(ip_str));
     std::cout << "[Network] Registered Android client: " << ip_str << ":" << ntohs(addr.sin_port)
               << " (Active clients: " << clients_.size() << ")\n";
+}
+
+std::vector<ClientInfo> NetworkServer::get_clients() const {
+    std::lock_guard<std::mutex> lock(clients_mutex_);
+    std::vector<ClientInfo> out;
+    out.reserve(clients_.size());
+    for (const auto &c : clients_) {
+        ClientInfo info;
+        char ip_str[INET_ADDRSTRLEN] = {0};
+        inet_ntop(AF_INET, const_cast<IN_ADDR*>(&c.addr.sin_addr), ip_str, sizeof(ip_str));
+        info.ip = ip_str;
+        info.loss_pct_scaled = c.loss_pct_scaled;
+        info.buffer_ms = c.buffer_delay_ms;
+        info.rtt_ms = c.rtt_ms;
+        out.push_back(info);
+    }
+    return out;
 }
 
 void NetworkServer::cleanup_stale_clients() {
@@ -380,10 +397,15 @@ void NetworkServer::send_discovery_beacon(const struct sockaddr_in &dest_addr) {
     psp::DiscoveryPayload beacon_payload;
     std::memset(&beacon_payload, 0, sizeof(beacon_payload));
 
-    char host[32] = {0};
+    // The DNS host name is the full computer name; the NetBIOS name is cut to 15 characters.
+    // The platform travels separately (AnnouncePayload), so the name needs no prefix.
+    char host[256] = {0};
     DWORD host_len = sizeof(host);
-    GetComputerNameA(host, &host_len);
-    snprintf(beacon_payload.server_name, sizeof(beacon_payload.server_name), "WIN11 (%s)", host);
+    if (!GetComputerNameExA(ComputerNameDnsHostname, host, &host_len)) {
+        host_len = sizeof(host);
+        GetComputerNameA(host, &host_len);
+    }
+    snprintf(beacon_payload.server_name, sizeof(beacon_payload.server_name), "%s", host);
 
     beacon_payload.port = port_;
     beacon_payload.version = psp::VERSION;

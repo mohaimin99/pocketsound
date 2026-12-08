@@ -88,7 +88,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Build pocketsound-server.exe
+      - name: Build PocketSound.exe and pocketsound-server.exe
         shell: pwsh
         run: |
           $env:VCPKG_ROOT = $env:VCPKG_INSTALLATION_ROOT
@@ -105,4 +105,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pocketsound-server-windows
-          path: server_windows/build/pocketsound-server.exe
+          path: |
+            server_windows/build/PocketSound.exe
+            server_windows/build/pocketsound-server.exe

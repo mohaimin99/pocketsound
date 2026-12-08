@@ -1,14 +1,41 @@
-# PocketSound Server — Windows 11 Native Engine
+# PocketSound for Windows
 
-Native ultra-low-latency audio streaming server for **Windows 11**, broadcasting desktop audio (WASAPI Loopback Capture) to Android devices running **PocketSound**.
+Captures whatever Windows is playing (WASAPI loopback) and streams it to the PocketSound Android app.
 
----
+Two programs come from the same code:
 
-### Features on Windows 11
-- **WASAPI Hardware Loopback Capture**: Captures 100% bit-accurate system audio (games, YouTube, Spotify, Discord) with 0ms overhead.
-- **Ultra-Low-Latency Opus Encoding**: 48 kHz stereo, 10ms frame size, dynamic bitrates from 64 to 320 kbps.
-- **Universal Multi-Subnet Discovery**: Broadcasts discovery beacons on all Wi-Fi, Ethernet, and USB tethering adapters. The Android app discovers Windows 11 instantly without typing IPs.
-- **Zero-Drop Auto-Pilot Compatible**: Works seamlessly with PocketSound Android's Wi-Fi ⮂ USB tethering auto-failover.
+| Program | Use |
+|---|---|
+| `PocketSound.exe` | **Tray app** (recommended). Runs in the notification area. |
+| `pocketsound-server.exe` | Console server, for scripts and troubleshooting. Same options as command-line flags. |
+
+Run only one of them at a time: both use UDP port 59100.
+
+### Tray app
+
+The icon shows the state, and its tooltip says it in words:
+
+| Icon | State |
+|---|---|
+| Logo | Ready, waiting for a phone (or paused) |
+| Logo with a green dot | Streaming to one or more phones |
+| Logo with a red dot | Not running (for example, the port is in use); the menu has **Try again** |
+
+Right-click (or left-click, or select it with the keyboard) for the menu:
+
+- the connected phones, with their buffer size
+- **Pause / Resume streaming**
+- **Quality**: 320 to 64 kbps; applies immediately (the phone can also change it)
+- **Packet size**: 2.5, 5 (default) or 10 ms; restarts the stream, and phones reconnect by themselves
+- **Send backup copies**: each packet also carries the previous one, so any single lost packet is recovered
+- **Start with Windows**
+- **Phone can't find this PC?**: firewall and network checklist, with a shortcut to the firewall settings
+- **Open log**, **About**, **Quit**
+
+Settings are stored in `HKEY_CURRENT_USER\Software\PocketSound`; the log is
+`%LOCALAPPDATA%\PocketSound\pocketsound.log` (the previous run is kept as `pocketsound.old.log`).
+
+The phone lists the PC under its computer name.
 
 ---
 
@@ -22,10 +49,10 @@ libopus is declared in `vcpkg.json` and built automatically on the first configu
 
 #### Build
 Run `build_windows.bat` (add `--no-pause` in scripts). It finds MSVC via `vswhere`, configures with the
-vcpkg toolchain (`x64-windows-static`, so the `.exe` needs no extra DLLs) and builds
-`build\pocketsound-server.exe`.
+vcpkg toolchain (`x64-windows-static`, so neither `.exe` needs extra DLLs) and builds
+`build\PocketSound.exe` and `build\pocketsound-server.exe`.
 
-#### Run
+#### Console server
 ```cmd
 build\pocketsound-server.exe [--port 59100] [--bitrate 320] [--frame-ms 5] [--no-redundancy] [--no-low-period]
 ```
@@ -38,8 +65,7 @@ build\pocketsound-server.exe [--port 59100] [--bitrate 320] [--frame-ms 5] [--no
 | `--no-redundancy` | off | Don't send each frame twice to clients that support it |
 | `--no-low-period` | off | Don't ask Windows for a shorter audio engine period |
 
-Allow the app through Windows Firewall (UDP 59100) when prompted. The Android app discovers the PC
-automatically as `WIN11 (<PC-NAME>)`.
+Allow the app through Windows Firewall (UDP 59100) when prompted.
 
 ### How it works
 - **Capture:** WASAPI loopback on the default output device. Windows converts any output format

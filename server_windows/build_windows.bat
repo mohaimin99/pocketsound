@@ -1,6 +1,6 @@
 @echo off
 setlocal enabledelayedexpansion
-rem Builds pocketsound-server.exe with MSVC + vcpkg (libopus is fetched automatically).
+rem Builds PocketSound.exe (tray) and pocketsound-server.exe (console) with MSVC + vcpkg (libopus is fetched automatically).
 rem Usage: build_windows.bat [--no-pause]
 
 set "NOPAUSE="
@@ -51,7 +51,7 @@ echo [*] Compiling...
 cmake --build build --config Release || goto :fail
 
 echo.
-echo [SUCCESS] build\pocketsound-server.exe
+echo [SUCCESS] build\PocketSound.exe (tray app) and build\pocketsound-server.exe (console)
 if not defined NOPAUSE pause
 exit /b 0
 

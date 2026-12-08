@@ -201,6 +201,29 @@ def main() -> None:
     tiles[256].save(WIN_RES / "pocketsound.ico", sizes=[(s, s) for s in ico_sizes],
                     append_images=[tiles[s] for s in ico_sizes if s != 256])
 
+    # Windows tray icons: the small tile plus a status dot (the tooltip states the status in words).
+    def tray_icon(size: int, dot) -> Image.Image:
+        t = small_tile(size) if size <= 32 else tiles[size].copy() if size in tiles else             art.resize((size, size), Image.LANCZOS).convert("RGBA")
+        if size > 32 and size not in tiles:
+            t.putalpha(rounded_mask(size))
+        if dot is not None:
+            ss = 4
+            layer = Image.new("RGBA", (size * ss, size * ss), (0, 0, 0, 0))
+            d = ImageDraw.Draw(layer)
+            r = size * ss * 0.24
+            cx = cy = size * ss - r - 1
+            ring = size * ss * 0.06
+            d.ellipse([cx - r - ring, cy - r - ring, cx + r + ring, cy + r + ring], fill=ABYSS + (255,))
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=dot + (255,))
+            t.alpha_composite(layer.resize((size, size), Image.LANCZOS))
+        return t
+
+    tray_sizes = [16, 20, 24, 32, 40, 48, 64]
+    for name, dot in (("idle", None), ("streaming", (0x6F, 0xE3, 0xA6)), ("error", (0xFF, 0x6B, 0x6B))):
+        imgs = [tray_icon(s, dot) for s in tray_sizes]
+        imgs[-1].save(WIN_RES / f"tray-{name}.ico", sizes=[(s, s) for s in tray_sizes], append_images=imgs[:-1])
+        imgs[-1].save(OUT / f"tray-{name}-64.png")
+
     # Android adaptive icon: full-bleed art as the background layer (108 dp = 432 px at xxxhdpi),
     # transparent foreground, glyph as the Android 13+ monochrome layer.
     nodpi = ANDROID_RES / "drawable-nodpi"
