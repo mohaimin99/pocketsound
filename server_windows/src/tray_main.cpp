@@ -63,6 +63,7 @@ struct Settings {
     DWORD frame_samples = 240;
     DWORD redundancy = 1;
     DWORD first_run_done = 0;
+    std::wstring display_name;  // REG_SZ "DisplayName": name phones show; empty = computer name
 };
 
 DWORD reg_get(HKEY key, const wchar_t *name, DWORD def) {
@@ -82,6 +83,11 @@ Settings load_settings() {
         s.frame_samples = reg_get(key, L"FrameSamples", s.frame_samples);
         s.redundancy = reg_get(key, L"Redundancy", s.redundancy);
         s.first_run_done = reg_get(key, L"FirstRunDone", s.first_run_done);
+        wchar_t name[64] = {0};
+        DWORD size = sizeof(name) - sizeof(wchar_t), type = 0;
+        if (RegQueryValueExW(key, L"DisplayName", nullptr, &type, reinterpret_cast<BYTE *>(name), &size) == ERROR_SUCCESS &&
+            type == REG_SZ)
+            s.display_name = name;
         RegCloseKey(key);
     }
     if (pocketsound::frame_samples_for_ms(s.frame_samples / 48.0) == 0) s.frame_samples = 240;
@@ -205,6 +211,12 @@ Streamer::Options options_from_settings() {
     o.bitrate_kbps = static_cast<int>(g.settings.bitrate_kbps);
     o.frame_samples = static_cast<int>(g.settings.frame_samples);
     o.redundancy = g.settings.redundancy != 0;
+    if (!g.settings.display_name.empty()) {
+        const int n = WideCharToMultiByte(CP_UTF8, 0, g.settings.display_name.c_str(), -1, nullptr, 0, nullptr, nullptr);
+        std::string utf8(static_cast<size_t>(n > 0 ? n - 1 : 0), '\0');
+        WideCharToMultiByte(CP_UTF8, 0, g.settings.display_name.c_str(), -1, utf8.data(), n, nullptr, nullptr);
+        o.name = utf8;
+    }
     return o;
 }
 

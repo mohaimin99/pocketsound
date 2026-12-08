@@ -23,6 +23,7 @@ public:
         int frame_samples = 240;  // 120 = 2.5 ms, 240 = 5 ms, 480 = 10 ms at 48 kHz
         bool redundancy = true;
         bool low_period = true;
+        std::string name;  // shown on phones; empty = computer name
     };
 
     struct Status {

@@ -35,7 +35,8 @@ Right-click (or left-click, or select it with the keyboard) for the menu:
 Settings are stored in `HKEY_CURRENT_USER\Software\PocketSound`; the log is
 `%LOCALAPPDATA%\PocketSound\pocketsound.log` (the previous run is kept as `pocketsound.old.log`).
 
-The phone lists the PC under its computer name.
+The phone lists the PC under its computer name. To show a different name, set the string value
+`DisplayName` under that registry key (or start the console server with `--name "Living room PC"`).
 
 ---
 
@@ -64,6 +65,7 @@ build\pocketsound-server.exe [--port 59100] [--bitrate 320] [--frame-ms 5] [--no
 | `--frame-ms` | 5 | Opus frame length: 2.5, 5 or 10 ms |
 | `--no-redundancy` | off | Don't send each frame twice to clients that support it |
 | `--no-low-period` | off | Don't ask Windows for a shorter audio engine period |
+| `--name` | computer name | Name phones show for this PC |
 
 Allow the app through Windows Firewall (UDP 59100) when prompted.
 

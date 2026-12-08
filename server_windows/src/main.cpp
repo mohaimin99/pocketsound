@@ -43,6 +43,8 @@ int main(int argc, char *argv[]) {
                 opt.bitrate_kbps = std::stoi(argv[++i]);
             } else if (arg == "--frame-ms" && i + 1 < argc) {
                 frame_ms = std::stod(argv[++i]);
+            } else if (arg == "--name" && i + 1 < argc) {
+                opt.name = argv[++i];
             } else if (arg == "--no-redundancy") {
                 opt.redundancy = false;
             } else if (arg == "--no-low-period") {

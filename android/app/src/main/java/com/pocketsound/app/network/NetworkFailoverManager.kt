@@ -31,7 +31,7 @@ class NetworkFailoverManager(
     private val _isUsbAvailable = MutableStateFlow(false)
     val isUsbAvailable: StateFlow<Boolean> = _isUsbAvailable.asStateFlow()
 
-    private val _activeDetectedIp = MutableStateFlow("192.168.1.9")
+    private val _activeDetectedIp = MutableStateFlow("")
     val activeDetectedIp: StateFlow<String> = _activeDetectedIp.asStateFlow()
 
     private val _activeTransport = MutableStateFlow("Wi-Fi")
@@ -40,10 +40,10 @@ class NetworkFailoverManager(
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
-    private var cachedWifiIp: String = "192.168.1.9"
+    private var cachedWifiIp: String = ""
     private var isStreamingActive: Boolean = false
 
-    fun start(initialWifiIp: String = "192.168.1.9") {
+    fun start(initialWifiIp: String = "") {
         if (initialWifiIp.isNotBlank() && initialWifiIp != "127.0.0.1") {
             cachedWifiIp = initialWifiIp
             _activeDetectedIp.value = initialWifiIp

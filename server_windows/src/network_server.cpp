@@ -405,7 +405,8 @@ void NetworkServer::send_discovery_beacon(const struct sockaddr_in &dest_addr) {
         host_len = sizeof(host);
         GetComputerNameA(host, &host_len);
     }
-    snprintf(beacon_payload.server_name, sizeof(beacon_payload.server_name), "%s", host);
+    snprintf(beacon_payload.server_name, sizeof(beacon_payload.server_name), "%s",
+             server_name_.empty() ? host : server_name_.c_str());
 
     beacon_payload.port = port_;
     beacon_payload.version = psp::VERSION;

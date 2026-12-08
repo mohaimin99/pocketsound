@@ -12,7 +12,7 @@ and is accessible. The current Android UI is a single 1,600-line screen with cli
 (32 labels at 11 sp or less), 106 hard-coded colours and 15 unlabeled icons. The Windows server is a
 console window.
 
-### 1.1 Brand foundation (S)
+### 1.1 Brand foundation (S) — done
 
 - **Logo source**: keep the original in `branding/source/`. Produce from it:
   - square master (1024 × 1024, transparent outside the rounded square)
@@ -27,7 +27,7 @@ console window.
 - **Voice**: plain, accurate wording; no unmeasured latency claims.
 - **Brand guide**: `branding/BRAND.md` with logo usage, clear space, palette, type, do/don't.
 
-### 1.2 Android app redesign (L)
+### 1.2 Android app redesign (L) — done
 
 **Design system**
 - Material 3 theme built from the palette: dark theme by default plus a light theme, with an
@@ -68,7 +68,7 @@ console window.
 - Code: screens as separate composables, state in a ViewModel, the service as the single source of
   truth. Compose UI tests for the main flows and an accessibility check in CI.
 
-### 1.3 Windows app (M)
+### 1.3 Windows app (M) — done
 
 - **Tray app** wrapping the server: branded icon showing state (idle / streaming / error),
   menu with connected phones, quality, start with Windows, open log, quit.
@@ -76,11 +76,11 @@ console window.
   firewall" help.
 - Branded `.exe` icon and version info; the console mode stays for advanced use and scripts.
 
-### 1.4 Linux tray (S)
+### 1.4 Linux tray (S) — done
 
 - Rebrand the existing tray applet: icon set, colours, wording.
 
-### 1.5 Repository branding (S)
+### 1.5 Repository branding (S) — done
 
 - README with the logo, a short tagline, screenshots and a GIF of the new app.
 - GitHub social preview image (1280 × 640), repository description and topics.
@@ -129,11 +129,17 @@ every screen; no layout bugs on a small phone or a tablet.
 
 Not yet scheduled. Add ideas here.
 
--
+- Set the PC's display name from the Windows tray menu (today: registry value or `--name`).
+- Compose UI tests for the main flows, run on an emulator in CI.
+- A full TalkBack pass on a device, listening to every screen.
+- Try the landscape and tablet layouts on real devices.
 
 ---
 
 ## Done
+
+- **Phase 1 (0.2.0):** brand and icons on every surface, redesigned Android app with accessibility work,
+  Windows tray app, honest Linux control window, branded README, changelog
 
 - Native Android audio engine (libopus, Oboe), adaptive jitter buffer, loss concealment, drift correction
 - Redundant-frame transport, 5 ms frames, format-independent Windows capture, silence filler

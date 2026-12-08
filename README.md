@@ -1,11 +1,32 @@
-# PocketSound
+<p align="center">
+  <img src="branding/export/logo-256.png" width="128" height="128" alt="PocketSound logo">
+</p>
 
-Stream your PC's system audio to your Android phone over Wi-Fi (or a USB tether) with low latency.
+<h1 align="center">PocketSound</h1>
+
+<p align="center"><b>Your PC's sound on your phone.</b><br>
+Stream Windows or Linux system audio to Android over Wi-Fi. About 40–50 ms of delay to the phone speaker in our tests.</p>
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="200" alt="Home screen: playing from a PC with about 41 ms delay">
+  <img src="docs/screenshots/sound.png" width="200" alt="Sound screen: lowest-delay or most-stable mode, and the equalizer">
+  <img src="docs/screenshots/stats.png" width="200" alt="Stats screen: delay breakdown and packet reliability">
+  <img src="docs/screenshots/settings.png" width="200" alt="Settings screen: sound quality and connection options">
+</p>
 
 - **PC side:** a small server captures whatever Windows (WASAPI loopback) or Linux (PipeWire) is playing,
   encodes it with Opus in low-delay mode and sends it over UDP.
 - **Phone side:** a native engine (libopus + Oboe/AAudio) decodes, buffers and plays it, with an adaptive
   jitter buffer, packet-loss recovery and clock-drift correction.
+
+## Getting started
+
+1. **On the PC**, run `PocketSound.exe` (Windows) or `./install.sh` (Linux). Allow it through the firewall
+   when asked.
+2. **On the phone**, install the PocketSound app and open it on the same Wi-Fi. Your PC appears in the
+   list; tap **Connect**.
+
+Builds come from CI for now (see [Building](#building)); signed releases are planned.
 
 ## Measured latency
 

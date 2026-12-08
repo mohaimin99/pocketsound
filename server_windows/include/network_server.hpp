@@ -49,6 +49,8 @@ public:
     // also get the previous frame in the same packet, so any single lost packet is recovered.
     void broadcast_audio(const uint8_t *payload, size_t size, uint64_t timestamp_us, uint16_t flags);
     void set_redundancy_enabled(bool enabled) { redundancy_enabled_.store(enabled); }
+    // Name phones show for this PC; empty = the computer name. Call before start().
+    void set_server_name(const std::string &name) { server_name_ = name; }
     void send_announce(const AudioFormat &format, int bitrate);
 
     void set_feedback_callback(FeedbackCallback cb) { feedback_cb_ = cb; }
@@ -89,6 +91,7 @@ private:
     std::atomic<int> current_bitrate_{320000};
 
     std::atomic<bool> redundancy_enabled_{true};
+    std::string server_name_;
     std::vector<uint8_t> prev_payload_;  // previous frame, for redundant packets
 };
 

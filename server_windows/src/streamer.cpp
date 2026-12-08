@@ -31,6 +31,7 @@ bool Streamer::start(const Options &o) {
 
     network_ = std::make_unique<NetworkServer>();
     network_->set_redundancy_enabled(o.redundancy);
+    network_->set_server_name(o.name);
     if (!network_->start(o.port)) {
         set_error("Could not open UDP port " + std::to_string(o.port) +
                   ". Is another PocketSound server already running?");

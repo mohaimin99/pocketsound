@@ -129,6 +129,20 @@ class PocketSoundViewModel(app: Application) : AndroidViewModel(app) {
         )
     )
 
+    init {
+        // If the PC we're connected to is renamed, show its new name.
+        viewModelScope.launch {
+            stream.collect { ui ->
+                if (!ui.isActive) return@collect
+                val ip = ui.metrics.serverIp
+                val name = ui.servers.firstOrNull { it.ip == ip }?.serverName ?: return@collect
+                if (ip == settings.lastServerIp.value && name.isNotBlank() && name != settings.lastServerName.value) {
+                    settings.rememberServer(ip, name)
+                }
+            }
+        }
+    }
+
     // --- Connection -------------------------------------------------------------------------
 
     fun connect(ip: String, name: String) {
