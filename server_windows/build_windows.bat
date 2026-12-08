@@ -13,12 +13,21 @@ echo ================================================================
 
 rem --- MSVC environment -------------------------------------------------------
 where cl >nul 2>nul
+if not errorlevel 1 goto :have_msvc
+set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+if not exist "%VSWHERE%" goto :novs
+for /f "usebackq delims=" %%i in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSINSTALL=%%i"
+if not defined VSINSTALL goto :novs
+echo [*] Using Visual Studio at %VSINSTALL%
+rem vcvars64.bat can return a non-zero code even when it succeeds, so check for cl.exe instead.
+call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat" >nul
+where cl >nul 2>nul
+if errorlevel 1 goto :novs
+:have_msvc
+where ninja >nul 2>nul
 if errorlevel 1 (
-    set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
-    if not exist "!VSWHERE!" goto :novs
-    for /f "usebackq delims=" %%i in (`"!VSWHERE!" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSINSTALL=%%i"
-    if not defined VSINSTALL goto :novs
-    call "!VSINSTALL!\VC\Auxiliary\Build\vcvars64.bat" >nul || goto :novs
+    echo [ERROR] Ninja not found ^(it ships with the Visual Studio "C++ CMake tools" component^).
+    goto :fail
 )
 
 rem --- vcpkg ------------------------------------------------------------------

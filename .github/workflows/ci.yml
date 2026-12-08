@@ -89,11 +89,17 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build pocketsound-server.exe
-        shell: cmd
+        shell: pwsh
         run: |
-          set "VCPKG_ROOT=%VCPKG_INSTALLATION_ROOT%"
-          cd server_windows
-          call build_windows.bat --no-pause
+          $env:VCPKG_ROOT = $env:VCPKG_INSTALLATION_ROOT
+          Set-Location server_windows
+          cmd /c ".\build_windows.bat --no-pause" 2>&1 | Tee-Object -FilePath build.log
+          if ($LASTEXITCODE -ne 0) {
+            # Surface the end of the log as an annotation (readable without signing in).
+            $tail = (Get-Content build.log -Tail 40) -join '%0A'
+            Write-Output "::error title=Windows build failed::$tail"
+            exit 1
+          }
 
       - name: Upload Windows Server
         uses: actions/upload-artifact@v4
