@@ -162,6 +162,8 @@ void NetworkServer::send_announce(const AudioFormat &format, int bitrate) {
     payload.bitrate_bps = bitrate;
     payload.codec_type = psp::CODEC_OPUS;
     std::memset(payload.reserved, 0, sizeof(payload.reserved));
+    payload.reserved[0] = psp::PLATFORM_LINUX;
+    payload.reserved[1] = psp::FEAT_MIC_INPUT | psp::FEAT_VOLUME_SYNC | psp::FEAT_USB_ACCESSORY;
 
     uint8_t packet_buffer[sizeof(psp::Header) + sizeof(psp::AnnouncePayload)];
     psp::Header net_hdr = hdr;
@@ -383,7 +385,7 @@ void NetworkServer::send_discovery_beacon(const struct sockaddr_in &dest_addr) {
     std::memset(&beacon_payload, 0, sizeof(beacon_payload));
     char host[32] = {0};
     gethostname(host, sizeof(host) - 1);
-    snprintf(beacon_payload.server_name, sizeof(beacon_payload.server_name), "UWAIS-PC (%s)", host);
+    snprintf(beacon_payload.server_name, sizeof(beacon_payload.server_name), "LINUX (%s)", host);
     beacon_payload.port = port_;
     beacon_payload.version = psp::VERSION;
     beacon_payload.sample_rate = current_format_.sample_rate > 0 ? current_format_.sample_rate : 48000;

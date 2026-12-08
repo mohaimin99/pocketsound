@@ -86,7 +86,7 @@ class AudioReceiverService : Service() {
         aoaDacManager = com.pocketsound.app.usb.AoaDacManager(this) { isUsb, targetIp ->
             if (isUsb) {
                 receiver?.setAoaDacActive(true)
-                receiver?.switchEndpoint(targetIp.ifEmpty { "10.81.101.129" }, transportName = "USB AOA 2.0 DAC")
+                receiver?.switchEndpoint(targetIp.ifEmpty { "10.81.101.129" }, transportName = "USB accessory")
             } else {
                 receiver?.setAoaDacActive(false)
                 receiver?.switchEndpoint(targetIp.ifEmpty { "192.168.1.9" }, transportName = "Wi-Fi")
@@ -234,7 +234,7 @@ class AudioReceiverService : Service() {
                 "PocketSound Stream",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Low-latency audio streaming from Linux"
+                description = "Low-latency audio streaming from your PC"
             }
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.createNotificationChannel(channel)

@@ -57,6 +57,7 @@ private:
     void cleanup_stale_clients();
     void broadcast_discovery_beacon();
     void send_discovery_beacon(const struct sockaddr_in &dest_addr);
+    void send_announce_to(const struct sockaddr_in &dest_addr);
 
     SOCKET sockfd_ = INVALID_SOCKET;
     uint16_t port_ = psp::DEFAULT_PORT;
@@ -75,7 +76,7 @@ private:
     MicFrameCallback mic_cb_;
 
     AudioFormat current_format_;
-    int current_bitrate_ = 320000;
+    std::atomic<int> current_bitrate_{320000};
 
     bool redundancy_enabled_ = true;
     std::vector<uint8_t> prev_payload_;  // previous frame, for redundant packets

@@ -29,7 +29,7 @@ class DspEqualizerEngine(context: Context) {
     }
 
     enum class Preset(val displayName: String, val description: String) {
-        FLAT("Audiophile Flat", "Pure studio reference, unaltered bit-perfect sound"),
+        FLAT("Flat", "No EQ: the PC's sound as-is"),
         GAMING_FPS("Gaming FPS", "Footstep & weapon clarity (+7dB upper-mids/treble)"),
         BASS_BEAST("Bass Beast", "Deep chest-thumping sub-bass (+10dB boost & low shelf)"),
         CINEMA_VOCAL("Cinema & Vocal", "Dialogue intelligibility boost (+5dB speech presence)")

@@ -44,6 +44,8 @@ class UdpAudioReceiver(private val context: Context) {
     private val stats = DoubleArray(NativeAudioEngine.STAT_COUNT)
     private val statsLock = Any()
     private var isGamingMode = true
+    @Volatile private var serverPlatform = PspProtocol.PLATFORM_UNKNOWN
+    @Volatile private var serverFeatures = PspProtocol.FEATURES_LEGACY
 
     private var measuredRttMs: Double = 0.0
     private var currentBitrateKbps: Int = 320
@@ -66,6 +68,8 @@ class UdpAudioReceiver(private val context: Context) {
             return false
         }
 
+        serverPlatform = PspProtocol.PLATFORM_UNKNOWN
+        serverFeatures = PspProtocol.FEATURES_LEGACY
         NativeAudioEngine.setGamingMode(isGamingMode)
         if (!NativeAudioEngine.start()) {
             Log.e(TAG, "Native audio engine failed to start")
@@ -300,6 +304,13 @@ class UdpAudioReceiver(private val context: Context) {
                             pldBuf.short // frame samples
                             val bitrate = pldBuf.int
                             currentBitrateKbps = bitrate / 1000
+                            pldBuf.get() // codec
+                            val platform = pldBuf.get().toInt() and 0xFF
+                            val features = pldBuf.get().toInt() and 0xFF
+                            if (platform != PspProtocol.PLATFORM_UNKNOWN) {
+                                serverPlatform = platform
+                                serverFeatures = features
+                            }
                         }
                     }
                 }
@@ -420,6 +431,8 @@ class UdpAudioReceiver(private val context: Context) {
                     s[NativeAudioEngine.STAT_REDUNDANT_RECOVERED]).toLong(),
                 jitterTargetMs = s[NativeAudioEngine.STAT_TARGET_MS],
                 isExclusiveOutput = s[NativeAudioEngine.STAT_EXCLUSIVE] > 0.5,
+                serverPlatform = serverPlatform,
+                serverFeatures = serverFeatures,
                 isAutoBitrate = isAutoBitrate,
                 volumePercent = currentVolumePercent,
                 transportType = currentTransportName,

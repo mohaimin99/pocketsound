@@ -36,6 +36,18 @@ object PspProtocol {
     const val CMD_MIC_STATE: Byte = 0x06
     const val CMD_CLIENT_CAPS: Byte = 0x07
 
+    /** Server platform (AnnouncePayload.reserved[0]). */
+    const val PLATFORM_UNKNOWN = 0
+    const val PLATFORM_LINUX = 1
+    const val PLATFORM_WINDOWS = 2
+
+    /** Optional server features (AnnouncePayload.reserved[1]). */
+    const val FEAT_MIC_INPUT = 0x01
+    const val FEAT_VOLUME_SYNC = 0x02
+    const val FEAT_USB_ACCESSORY = 0x04
+    /** Assumed for servers that don't announce a platform (older/Linux servers had everything). */
+    const val FEATURES_LEGACY = FEAT_MIC_INPUT or FEAT_VOLUME_SYNC or FEAT_USB_ACCESSORY
+
     /** Client capability bits sent with CMD_CLIENT_CAPS. */
     const val CAP_REDUNDANT_AUDIO = 0x0001
 
@@ -148,7 +160,7 @@ object PspProtocol {
         val nameBytes = ByteArray(32)
         buffer.get(nameBytes)
         val nameEnd = nameBytes.indexOf(0).let { if (it >= 0) it else 32 }
-        val serverName = String(nameBytes, 0, nameEnd, Charsets.UTF_8).trim().ifEmpty { "Linux Audio Server" }
+        val serverName = String(nameBytes, 0, nameEnd, Charsets.UTF_8).trim().ifEmpty { "PocketSound server" }
 
         val port = buffer.short.toInt() and 0xFFFF
         buffer.short // version

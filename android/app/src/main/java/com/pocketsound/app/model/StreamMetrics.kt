@@ -28,6 +28,8 @@ data class StreamMetrics(
     val fecRecoveredFrames: Long = 0,
     val jitterTargetMs: Double = 0.0,
     val isExclusiveOutput: Boolean = false,
+    val serverPlatform: Int = 0,          // PspProtocol.PLATFORM_*
+    val serverFeatures: Int = 0x07,       // PspProtocol.FEAT_* bits (legacy default: all)
     val isAutoBitrate: Boolean = false,
     val volumePercent: Int = 100,
     val transportType: String = "Wi-Fi",

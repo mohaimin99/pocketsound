@@ -342,6 +342,9 @@ void NetworkServer::handle_incoming_packet(const uint8_t *buffer, size_t size,
                             break;
                         }
                     }
+                    // Clients re-send caps with every ping, so this keeps them informed
+                    // about the server (platform, features, bitrate) after restarts too.
+                    send_announce_to(src_addr);
                 } else if (control_cb_) {
                     control_cb_(ctrl.command, ctrl.target_bitrate);
                 }
@@ -467,6 +470,43 @@ size_t NetworkServer::get_active_client_count() const {
 void NetworkServer::send_announce(const AudioFormat &format, int bitrate) {
     current_format_ = format;
     current_bitrate_ = bitrate;
+
+    std::vector<struct sockaddr_in> targets;
+    {
+        std::lock_guard<std::mutex> lock(clients_mutex_);
+        for (const auto &c : clients_) targets.push_back(c.addr);
+    }
+    for (const auto &addr : targets) send_announce_to(addr);
+}
+
+void NetworkServer::send_announce_to(const struct sockaddr_in &dest_addr) {
+    if (sockfd_ == INVALID_SOCKET) return;
+
+    psp::Header hdr;
+    hdr.magic = psp::MAGIC;
+    hdr.version = psp::VERSION;
+    hdr.type = psp::PKT_SERVER_ANNOUNCE;
+    hdr.seq_num = current_seq_.load(std::memory_order_relaxed);
+    hdr.timestamp_us = get_now_us();
+    hdr.payload_size = sizeof(psp::AnnouncePayload);
+    hdr.flags = psp::FLAG_NONE;
+
+    psp::AnnouncePayload payload{};
+    payload.sample_rate = current_format_.sample_rate;
+    payload.channels = current_format_.channels;
+    payload.frame_samples = current_format_.frame_samples;
+    payload.bitrate_bps = static_cast<uint32_t>(current_bitrate_.load());
+    payload.codec_type = psp::CODEC_OPUS;
+    payload.reserved[0] = psp::PLATFORM_WINDOWS;
+    payload.reserved[1] = 0;  // no mic input, volume sync or USB accessory mode yet
+
+    uint8_t buf[sizeof(psp::Header) + sizeof(psp::AnnouncePayload)];
+    hdr.to_network();
+    payload.to_network();
+    std::memcpy(buf, &hdr, sizeof(hdr));
+    std::memcpy(buf + sizeof(hdr), &payload, sizeof(payload));
+    sendto(sockfd_, reinterpret_cast<const char *>(buf), static_cast<int>(sizeof(buf)), 0,
+           reinterpret_cast<const struct sockaddr *>(&dest_addr), sizeof(dest_addr));
 }
 
 } // namespace pocketsound

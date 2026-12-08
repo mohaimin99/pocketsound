@@ -53,6 +53,21 @@ enum PacketFlags : uint16_t {
     FLAG_REDUNDANT     = 0x0008
 };
 
+// Server platform, sent in AnnouncePayload.reserved[0] (0 = unknown / older server).
+enum ServerPlatform : uint8_t {
+    PLATFORM_UNKNOWN = 0,
+    PLATFORM_LINUX   = 1,
+    PLATFORM_WINDOWS = 2
+};
+
+// Optional server features, sent in AnnouncePayload.reserved[1]. Only meaningful when
+// reserved[0] != PLATFORM_UNKNOWN; clients treat unknown servers as supporting everything.
+enum ServerFeatures : uint8_t {
+    FEAT_MIC_INPUT     = 0x01,  // accepts PKT_MIC_AUDIO_FRAME (phone as PC microphone)
+    FEAT_VOLUME_SYNC   = 0x02,  // obeys CMD_SET_VOLUME (PC master volume)
+    FEAT_USB_ACCESSORY = 0x04   // supports the USB accessory transport mode
+};
+
 // Client capability bits, sent in ControlPayload.param16 with CMD_CLIENT_CAPS.
 enum ClientCaps : uint16_t {
     CAP_REDUNDANT_AUDIO = 0x0001
@@ -146,7 +161,7 @@ struct AnnouncePayload {
     uint16_t frame_samples;  // 480 (10ms)
     uint32_t bitrate_bps;    // 320000
     uint8_t  codec_type;     // CODEC_OPUS = 1
-    uint8_t  reserved[7];
+    uint8_t  reserved[7];    // [0] = ServerPlatform, [1] = ServerFeatures, rest zero
 
     void to_network() {
         sample_rate = htonl(sample_rate);

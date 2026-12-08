@@ -396,6 +396,10 @@ fun PocketSoundScreen(
     val bitrates = listOf(320, 256, 192, 128, 96, 64)
 
     val isConnected = metrics.connectionState == ConnectionState.CONNECTED
+    // Hide controls the connected server can't act on (e.g. the Windows server has no mic input yet).
+    val serverHasMic = (metrics.serverFeatures and com.pocketsound.app.protocol.PspProtocol.FEAT_MIC_INPUT) != 0
+    val serverHasVolume = (metrics.serverFeatures and com.pocketsound.app.protocol.PspProtocol.FEAT_VOLUME_SYNC) != 0
+    val serverHasUsbAccessory = (metrics.serverFeatures and com.pocketsound.app.protocol.PspProtocol.FEAT_USB_ACCESSORY) != 0
     val isConnecting = metrics.connectionState == ConnectionState.CONNECTING ||
             metrics.connectionState == ConnectionState.RECONNECTING
 
@@ -423,7 +427,7 @@ fun PocketSoundScreen(
                     letterSpacing = 2.sp
                 )
                 Text(
-                    text = "Linux / Windows → Android Ultra-Low-Latency",
+                    text = "PC audio on your phone, with low latency",
                     fontSize = 12.sp,
                     color = Color(0xFFAAAAAA)
                 )
@@ -757,8 +761,8 @@ fun PocketSoundScreen(
                             )
                         }
                         Text(
-                            text = if (isGamingMode) "Sub-millisecond competitive response for CS2/Valorant"
-                                   else "Glitch-free buffer safe mode through walls and interference",
+                            text = if (isGamingMode) "Smallest buffer the network allows, for games and video"
+                                   else "Larger buffer that rides out weak or busy Wi-Fi",
                             fontSize = 11.sp,
                             color = if (isGamingMode) Color(0xFFA5D6A7) else Color(0xFF90CAF9)
                         )
@@ -804,13 +808,13 @@ fun PocketSoundScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "STUDIO HARDWARE EQUALIZER & BASS",
+                                text = "EQUALIZER & BASS",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
                             Text(
-                                text = if (dspEnabled) "Active: ${dspPreset.displayName} • 0.0ms DSP Latency" else "Hardware DSP Off (Direct Passthrough)",
+                                text = if (dspEnabled) "Active: ${dspPreset.displayName} • processed on the phone, no added delay" else "EQ off (direct passthrough)",
                                 fontSize = 11.sp,
                                 color = if (dspEnabled) Color(0xFFD1C4E9) else Color(0xFF888888)
                             )
@@ -874,7 +878,7 @@ fun PocketSoundScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "🔊 BASS BOOST RESONATOR",
+                            text = "🔊 BASS BOOST",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFFBBBBBB)
@@ -955,7 +959,8 @@ fun PocketSoundScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // 🎙️ DEDICATED REVERSE WIRELESS MICROPHONE CARD (On-Demand Section)
+        // 🎙️ PHONE-AS-PC-MICROPHONE CARD (only for servers that accept mic audio)
+        if (serverHasMic) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
@@ -985,7 +990,7 @@ fun PocketSoundScreen(
                                 color = Color.White
                             )
                             Text(
-                                text = if (isMicRecording) "Streaming to PC ('PocketSound Wireless Microphone')" else "Routes phone mic to Linux PC for Discord/Zoom",
+                                text = if (isMicRecording) "Streaming to PC ('PocketSound Wireless Microphone')" else "Use the phone's mic as a microphone on the PC",
                                 fontSize = 11.sp,
                                 color = if (isMicRecording) Color(0xFF00E676) else Color(0xFF888888)
                             )
@@ -1035,8 +1040,10 @@ fun PocketSoundScreen(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+        }
 
-        // 🎚️ HARDWARE VOLUME SYNC CARD
+        // 🎚️ PC MASTER VOLUME CARD (only for servers with volume sync)
+        if (serverHasVolume) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
@@ -1057,7 +1064,7 @@ fun PocketSoundScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "LINUX MASTER VOLUME SYNC",
+                            text = "PC MASTER VOLUME",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
@@ -1090,7 +1097,7 @@ fun PocketSoundScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // 📞 SMART PHONE CALL AUTO-DUCKING CARD
+        // 📞 PHONE CALL AUTO-DUCKING CARD (lowers PC volume, so needs volume sync)
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
@@ -1190,8 +1197,10 @@ fun PocketSoundScreen(
         }
 
         Spacer(modifier = Modifier.height(14.dp))
+        }
 
-        // ⚡ ANDROID AOA 2.0 HARDWARE USB DAC CARD (ON/OFF OPTION)
+        // 🔌 USB ACCESSORY MODE CARD (only for servers that support it)
+        if (serverHasUsbAccessory) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
@@ -1219,7 +1228,7 @@ fun PocketSoundScreen(
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = "AOA 2.0 HARDWARE USB DAC",
+                                    text = "USB ACCESSORY MODE",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
@@ -1243,7 +1252,7 @@ fun PocketSoundScreen(
                                 }
                             }
                             Text(
-                                text = "Pure zero-network USB accessory DAC • Zero Wi-Fi/IP stack",
+                                text = "Stream over a USB cable instead of Wi-Fi",
                                 fontSize = 11.sp,
                                 color = if (isAoaEnabled) Color(0xFFB3E5FC) else Color(0xFF888888)
                             )
@@ -1288,7 +1297,7 @@ fun PocketSoundScreen(
                                 text = if (isUsbConnected)
                                     "USB ACCESSORY CONNECTED"
                                 else
-                                    "USB DAC READY • CONNECT USB CABLE TO LINUX PC",
+                                    "READY • CONNECT A USB CABLE TO THE PC",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isUsbConnected) Color(0xFF00E676) else Color(0xFFFFCA28)
@@ -1300,6 +1309,7 @@ fun PocketSoundScreen(
         }
 
         Spacer(modifier = Modifier.height(20.dp))
+        }
 
         // Real-Time Diagnostic Dashboard
         Text(
@@ -1391,7 +1401,7 @@ fun PocketSoundScreen(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Zero-Drop Hot-Failover: Wi-Fi ↔ USB active (0ms drop)",
+                        text = "Automatic Wi-Fi ↔ USB tethering failover",
                         fontSize = 10.sp,
                         color = Color(0xFFAAAAAA)
                     )
@@ -1406,7 +1416,7 @@ fun PocketSoundScreen(
             MetricCard(
                 title = "EST. TOTAL LATENCY",
                 value = if (isConnected) "%.1f ms".format(metrics.totalEstimatedLatencyMs) else "--",
-                subtitle = "Net: %.1f | Jbuf: %.0f | DAC: %.0f".format(
+                subtitle = "Net: %.1f | Buffer: %.0f | Output: %.0f".format(
                     metrics.networkRttMs / 2.0,
                     metrics.jitterBufferMs,
                     metrics.playbackLatencyMs
@@ -1467,7 +1477,7 @@ fun PocketSoundScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Hardware AOA 2.0 & NetEQ Clock Sync Footer
+        // Engine summary footer
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
@@ -1486,13 +1496,13 @@ fun PocketSoundScreen(
                 Spacer(modifier = Modifier.width(8.dp))
                 Column {
                     Text(
-                        text = "AOA 2.0 DAC • ZERO-DROP FAILOVER • CALL DUCKING",
+                        text = "ADAPTIVE BUFFER • LOSS RECOVERY • DRIFT CORRECTION",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
                     Text(
-                        text = "USB accessory mode • Wi-Fi ↔ USB failover • adaptive jitter buffer",
+                        text = "Opus low-delay • native libopus + Oboe engine",
                         fontSize = 10.sp,
                         color = Color(0xFF888888)
                     )
